@@ -4,6 +4,19 @@ Firstmile is a customer onboarding desk. A company runs each account through an 
 
 Website: https://imrandev.bd
 
+## Features
+
+- **Kickoff call.** Agree the sponsor, the success measure, and the date of the first working session.
+- **Access granted.** Sandbox or production access is in the sponsor's hands, including any security review.
+- **Training session.** The people who will operate the product have finished the working session.
+- **Go-live.** One real transaction is recorded. The account can move to live.
+- **Thirty-day review.** Optional look-back after go-live. It does not change the progress percent.
+- **Lumen Freight is stalled.** A required step is older than its due date: Access granted. Compared with today's UTC date.
+- **Harbor Clinic reached training.** Kickoff and access are done. Training is the open required step and is still inside its due date.
+- **Stations.** Name the sponsor, the success measure, and the date of the first working session. Kickoff is done when that session has happened and the measure is written on the account.
+- **Access.** Sandbox, production permission, and single sign-on if the customer uses it. Access is the step that most often slips, because a security review sits between the request and the grant.
+- **Training.** Train the people who will operate the product, not only the sponsor who bought it. Training is done when those operators have finished the session, not when the invite was sent.
+
 ## Stack
 
 Next.js 15, TypeScript, Tailwind CSS, Prisma, SQLite, bcryptjs, and jose for session cookies. Roles and permissions gate the desk. A Job table runs `ONBOARD_STALL`.

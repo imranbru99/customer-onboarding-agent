@@ -1,0 +1,256 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  roleId       String
+  role         Role     @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  title        String   @default("")
+  timezone     String   @default("UTC")
+  theme        String   @default("system")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ownedAccounts    Account[]
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+  mediaAssets      MediaAsset[]
+  blogPosts        BlogPost[]
+  assignedContacts ContactMessage[]
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  name        String
+  description String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  label       String
+  description String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model Playbook {
+  id        String         @id @default(cuid())
+  name      String
+  slug      String         @unique
+  summary   String
+  audience  String         @default("")
+  active    Boolean        @default(true)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  steps     PlaybookStep[]
+  accounts  Account[]
+}
+
+model PlaybookStep {
+  id            String        @id @default(cuid())
+  playbookId    String
+  playbook      Playbook      @relation(fields: [playbookId], references: [id], onDelete: Cascade)
+  title         String
+  stationKey    String
+  detail        String        @default("")
+  sortOrder     Int           @default(0)
+  required      Boolean       @default(true)
+  dueOffsetDays Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  accountSteps  AccountStep[]
+
+  @@index([playbookId, sortOrder])
+}
+
+model Account {
+  id           String        @id @default(cuid())
+  company      String
+  sponsor      String
+  sponsorEmail String        @default("")
+  notes        String        @default("")
+  startedOn    DateTime
+  ownerId      String
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  playbookId   String
+  playbook     Playbook      @relation(fields: [playbookId], references: [id], onDelete: Restrict)
+  stallFlagged Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  steps        AccountStep[]
+
+  @@index([ownerId])
+  @@index([playbookId])
+  @@index([startedOn])
+  @@index([company])
+}
+
+model AccountStep {
+  id             String        @id @default(cuid())
+  accountId      String
+  account        Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  playbookStepId String?
+  playbookStep   PlaybookStep? @relation(fields: [playbookStepId], references: [id], onDelete: SetNull)
+  title          String
+  stationKey     String
+  detail         String        @default("")
+  sortOrder      Int           @default(0)
+  required       Boolean       @default(true)
+  status         String        @default("todo")
+  dueOn          DateTime?
+  doneAt         DateTime?
+  note           String        @default("")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([accountId, sortOrder])
+  @@index([status])
+  @@index([dueOn])
+  @@index([required])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  read      Boolean  @default(false)
+  href      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String   @default("")
+  meta       String   @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([entityType])
+  @@index([createdAt])
+  @@index([userId])
+}
+
+model MediaAsset {
+  id           String   @id @default(cuid())
+  filename     String
+  mimeType     String
+  sizeBytes    Int
+  url          String
+  alt          String   @default("")
+  uploadedById String?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  title       String
+  excerpt     String
+  content     String
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  authorId    String?
+  author      User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model ContactMessage {
+  id         String   @id @default(cuid())
+  name       String
+  email      String
+  company    String   @default("")
+  topic      String   @default("playbook")
+  message    String
+  status     String   @default("new")
+  assigneeId String?
+  assignee   User?    @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([status])
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  quote     String
+  author    String
+  role      String
+  company   String
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PricingPlan {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  priceCents  Int
+  interval    String
+  description String
+  features    String
+  highlighted Boolean  @default(false)
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Job {
+  id          String   @id @default(cuid())
+  type        String
+  payload     String   @default("{}")
+  status      String   @default("pending")
+  attempts    Int      @default(0)
+  maxAttempts Int      @default(3)
+  runAt       DateTime @default(now())
+  lastError   String   @default("")
+  result      String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, runAt])
+  @@index([type])
+}

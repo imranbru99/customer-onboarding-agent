@@ -2,6 +2,8 @@
 
 Firstmile is a customer onboarding desk. A company runs each account through an ordered playbook: kickoff, access, training, and go-live. Progress is completed required steps divided by required steps. A required step older than its due date stalls the account. Notices stay on the desk. The app does not send email.
 
+Website: https://imrandev.bd
+
 ## Stack
 
 Next.js 15, TypeScript, Tailwind CSS, Prisma, SQLite, bcryptjs, and jose for session cookies. Roles and permissions gate the desk. A Job table runs `ONBOARD_STALL`.
